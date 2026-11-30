@@ -170,6 +170,79 @@ final class ManifestTest extends TestCase
         }
     }
 
+    public function testNodeRolesAreOptionalAndWrittenAfterActivation(): void
+    {
+        // RFC-0002「节点角色」（ADR-0370）：空即不限、写出时不写；写了就排在 activation 之后
+        $manifest = new Manifest(
+            id: 'xihan.orders.jobs',
+            version: '1.0.0',
+            primitives: 1,
+            stability: Stability::Preview,
+            kind: Kind::Provider,
+            nodeRoles: ['worker', 'reporting-2'],
+        );
+        self::assertTrue($manifest->validate()->isOk());
+        self::assertSame(['worker', 'reporting-2'], $manifest->nodeRoles);
+        self::assertStringContainsString("\"activation\": [\n    \"onStartup\"\n  ],\n  \"nodeRoles\": [\n    \"worker\",\n    \"reporting-2\"\n  ],\n  \"permissions\": []", $manifest->toJson());
+        self::assertSame(['worker', 'reporting-2'], Manifest::read($manifest->toJson())->nodeRoles);
+        $unrestricted = Manifest::read(sprintf(self::MINIMAL, '"capability"'));
+        self::assertSame([], $unrestricted->nodeRoles);
+        self::assertStringNotContainsString('nodeRoles', $unrestricted->toJson());
+        self::assertTrue((new Manifest(id: 'xihan.a.b', version: '1.0.0', primitives: 1, stability: Stability::Stable, kind: Kind::Capability, nodeRoles: [str_repeat('a', 64)]))->validate()->isOk());
+    }
+
+    public function testNodeRolesAreCheckedOnConstruction(): void
+    {
+        $rejected = [
+            'uppercase' => [['Worker'], "The node role 'Worker' of 'xihan.a.b' must match ^[a-z][a-z0-9-]*$ and have at most 64 characters."],
+            'leading digit' => [['http', '2nd'], "The node role '2nd' of 'xihan.a.b' must match ^[a-z][a-z0-9-]*$ and have at most 64 characters."],
+            'underscore' => [['back_office'], "The node role 'back_office' of 'xihan.a.b' must match ^[a-z][a-z0-9-]*$ and have at most 64 characters."],
+            'too long' => [[str_repeat('a', 65)], sprintf("The node role '%s' of 'xihan.a.b' must match ^[a-z][a-z0-9-]*$ and have at most 64 characters.", str_repeat('a', 65))],
+            'trailing newline' => [["worker\n"], "The node role 'worker\n' of 'xihan.a.b' must match ^[a-z][a-z0-9-]*$ and have at most 64 characters."],
+            'duplicate' => [['http', 'worker', 'http'], "The node role 'http' appears more than once in 'nodeRoles' of 'xihan.a.b'."],
+        ];
+        foreach ($rejected as $name => [$roles, $message]) {
+            try {
+                new Manifest(id: 'xihan.a.b', version: '1.0.0', primitives: 1, stability: Stability::Stable, kind: Kind::Capability, nodeRoles: $roles);
+                self::fail(sprintf('%s must be rejected', $name));
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame($message, $exception->getMessage(), $name);
+                self::assertSame(ErrorCode::INVALID_ARGUMENT, $exception->errorCode(), $name);
+            }
+        }
+    }
+
+    public function testPluginsMustNotDeclareNodeRoles(): void
+    {
+        // 插件在哪个节点上加载由插件宿主决定（RFC-0002「节点角色」第 7 条）：跨字段约束的最后一步
+        $plugin = new Manifest(
+            id: 'xihan.samples.echo',
+            version: '0.1.0',
+            primitives: 1,
+            stability: Stability::Experimental,
+            kind: Kind::Plugin,
+            isolation: Isolation::OutOfProcess,
+            nodeRoles: ['worker'],
+        );
+        $error = $plugin->validate()->error();
+        self::assertNotNull($error);
+        self::assertSame(ErrorCode::INVALID_ARGUMENT, $error->code);
+        self::assertSame('primitives.manifest.node_roles_not_allowed', $error->messageKey);
+        self::assertSame(['id' => 'xihan.samples.echo'], $error->details);
+        self::assertSame("Plugin manifest 'xihan.samples.echo' must not declare 'nodeRoles'.", $error->message());
+        $duplicateBindings = new Manifest(
+            id: 'xihan.samples.echo',
+            version: '0.1.0',
+            primitives: 1,
+            stability: Stability::Experimental,
+            kind: Kind::Plugin,
+            isolation: Isolation::OutOfProcess,
+            bindings: [new Binding('db', 'queue'), new Binding('db', 'blob')],
+            nodeRoles: ['worker'],
+        );
+        self::assertSame('primitives.manifest.duplicate_bindings', $duplicateBindings->validate()->error()?->messageKey, 'earlier constraints come first');
+    }
+
     public function testReadRejectsInvalidManifests(): void
     {
         $base = '"id":"xihan.a.b","version":"1.0.0","primitives":"1","stability":"stable"';

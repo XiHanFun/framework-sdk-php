@@ -44,6 +44,12 @@ final class Checks
     /** 健康项文法 */
     public const string HEALTH_PATTERN = '/^[a-z][a-z0-9.-]*$/D';
 
+    /** 节点角色名的文法（RFC-0002「节点角色」第 3 条，ADR-0370） */
+    public const string NODE_ROLE_PATTERN = '/^[a-z][a-z0-9-]*$/D';
+
+    /** 节点角色名的最大长度（RFC-0002「节点角色」第 3 条，ADR-0370） */
+    public const int NODE_ROLE_MAX_LENGTH = 64;
+
     private function __construct()
     {
     }
@@ -54,6 +60,14 @@ final class Checks
     public static function matches(string $pattern, string $text): bool
     {
         return preg_match($pattern, $text) === 1;
+    }
+
+    /**
+     * 判断文本是否是节点角色名：合文法且不超过 64 个字符（文法只有 ASCII，按字节计即按字符计）。
+     */
+    public static function isNodeRole(string $text): bool
+    {
+        return strlen($text) <= self::NODE_ROLE_MAX_LENGTH && self::matches(self::NODE_ROLE_PATTERN, $text);
     }
 
     /**

@@ -183,6 +183,9 @@ final class ManifestShape
                 'bindings' => self::listOf($binding),
                 'contributes' => $contributions,
                 'activation' => ['nonEmpty' => true] + self::listOf(self::pattern(Checks::ACTIVATION_PATTERN)),
+                // 写了就至少一项、不重复，缺省才是不限（RFC-0002 解析规则 2 第 3 步，ADR-0370）
+                'nodeRoles' => ['nonEmpty' => true, 'unique' => true]
+                    + self::listOf(self::text(Checks::isNodeRole(...))),
                 'permissions' => self::listOf(self::pattern(Checks::PERMISSION_PATTERN)),
                 'entry' => $any,
             ],

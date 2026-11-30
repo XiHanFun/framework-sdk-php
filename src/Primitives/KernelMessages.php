@@ -75,6 +75,9 @@ final class KernelMessages
     /** bindings 里的名字重复；参数 id。 */
     public const string MANIFEST_DUPLICATE_BINDINGS = 'primitives.manifest.duplicate_bindings';
 
+    /** 插件清单声明了 nodeRoles（RFC-0002「节点角色」，ADR-0370）；参数 id。 */
+    public const string MANIFEST_NODE_ROLES_NOT_ALLOWED = 'primitives.manifest.node_roles_not_allowed';
+
     /** en-US 模板 */
     private const array ENGLISH = [
         self::RESULT_UNINITIALIZED => 'The result is uninitialized: a default value is not a valid result.',
@@ -102,6 +105,7 @@ final class KernelMessages
             . "'requires'.",
         self::MANIFEST_DUPLICATE_BINDINGS => "Manifest '{id}' declares the same binding name more than once in "
             . "'bindings'.",
+        self::MANIFEST_NODE_ROLES_NOT_ALLOWED => "Plugin manifest '{id}' must not declare 'nodeRoles'.",
     ];
 
     private function __construct()

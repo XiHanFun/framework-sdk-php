@@ -14,6 +14,7 @@
 
 ### 变更
 
+- **新增** 清单的可选成员 `nodeRoles`（`Manifest::$nodeRoles` 与构造参数 `nodeRoles`）：读取核对至少一项、角色名文法与不重复，写出排在 `activation` 之后、空时不写；插件清单写了它由 `validate()` 与读取报 `primitives.manifest.node_roles_not_allowed`，`KernelMessages` 新增这个键（ADR-0370）
 - **修复** 上下文的幂等键不是合法的 UTF-8 时，`Host::invoke` 与 `Host::publish` 在本地以 `plugins.process.failed` 失败、不发请求，不再抛 `Expect utf-8 encoding.`（ADR-0347）
 - **修复** 插件写给宿主的自由文本错误文案（含内部错误的）不是合法的 UTF-8 时按最大子部分换成 U+FFFD 写出，不再抛 `Expect utf-8 encoding.`、整个错误写不出（ADR-0339）
 - **修复** 回调客户端关闭之后，`Host::invoke` 与 `Host::publish` 在本地核对之后报 `plugins.host.unavailable`、不发请求，不再懒连接照常发出（ADR-0328）

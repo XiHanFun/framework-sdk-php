@@ -27,7 +27,7 @@ use XiHan\Framework\Primitives\Unit;
  * 一份 `xihan.manifest.json`（RFC-0002，Schema 见 spec/manifest/manifest.schema.json）。
  *
  * 只做数据与格式校验，收集、解析与求解是宿主的职责。构造时核对单个字段的格式，字段之间的约束由 validate() 核对：
- * 插件必须声明隔离，非插件不得声明隔离或权限，提供、依赖与绑定不得重复。读取两样都核对：tryRead() / tryReadFile() 把
+ * 插件必须声明隔离，非插件不得声明隔离或权限，提供、依赖与绑定不得重复，插件不得声明节点角色。读取两样都核对：tryRead() / tryReadFile() 把
  * 失败作为 Result 返回（与 .NET 的 ManifestReader.Read 相同），read() / readFile() 是它们的薄包装，失败时抛出同一个错误。
  * 只有 Wasm 插件能贡献中间件，这一条由宿主在发现插件时核对（PLUGINS_VALIDATION_001），读取清单时不核对。
  */
@@ -52,7 +52,7 @@ final readonly class Manifest implements \JsonSerializable
     /** 顶层允许的字段，按 Schema 顺序 */
     private const array FIELDS = [
         '$schema', 'id', 'package', 'version', 'primitives', 'stability', 'kind', 'role', 'isolation',
-        'provides', 'requires', 'bindings', 'contributes', 'activation', 'permissions', 'entry',
+        'provides', 'requires', 'bindings', 'contributes', 'activation', 'nodeRoles', 'permissions', 'entry',
     ];
 
     /** @var list<CapabilityDeclaration> */
@@ -69,6 +69,11 @@ final readonly class Manifest implements \JsonSerializable
 
     /** @var list<string> */
     public array $permissions;
+
+    /**
+     * @var list<string> 特性需要的节点角色（RFC-0002「节点角色」，ADR-0370）；空即不限，在每个节点上启动，写出时不写
+     */
+    public array $nodeRoles;
 
     /**
      * 创建清单并校验单个字段的格式；字段之间的约束由 validate() 核对。
@@ -89,6 +94,8 @@ final readonly class Manifest implements \JsonSerializable
      * @param list<string>|null $activation 激活事件；null 即没有写，按 onStartup 处理；写了就至少一项
      * @param list<string> $permissions 插件所需权限
      * @param string|null $entry 入口
+     * @param list<string> $nodeRoles 特性需要的节点角色；空即不限。每项合角色名文法（`^[a-z][a-z0-9-]*$`，不超过
+     *     64 个字符）、不重复；插件不得声明，由 validate() 核对
      *
      * @throws InvalidArgumentException 格式不合（PRIMITIVES_VALIDATION_001）
      */
@@ -109,12 +116,14 @@ final readonly class Manifest implements \JsonSerializable
         ?array $activation = null,
         array $permissions = [],
         public ?string $entry = null,
+        array $nodeRoles = [],
     ) {
         $this->provides = Checks::listOf(CapabilityDeclaration::class, $provides, 'provides');
         $this->requires = Checks::listOf(CapabilityRequirement::class, $requires, 'requires');
         $this->bindings = Checks::listOf(Binding::class, $bindings, 'bindings');
         $this->activation = $activation === null ? null : Checks::strings($activation, 'activation');
         $this->permissions = Checks::strings($permissions, 'permissions');
+        $this->nodeRoles = Checks::strings($nodeRoles, 'nodeRoles');
         $this->checkFormats();
     }
 
@@ -194,7 +203,8 @@ final readonly class Manifest implements \JsonSerializable
 
     /**
      * 核对字段之间的约束（.NET 的 Manifest.Validate），按这个顺序报第一个：插件没有 isolation、非插件写了 isolation 或
-     * permissions、provides 的能力 ID 重复、requires 的能力 ID 重复、bindings 的名字重复。
+     * permissions、provides 的能力 ID 重复、requires 的能力 ID 重复、bindings 的名字重复、插件写了 nodeRoles
+     * （ADR-0370）。
      *
      * 失败为 PRIMITIVES_VALIDATION_001，消息键 primitives.manifest.*，参数只有 id。
      *
@@ -212,6 +222,8 @@ final readonly class Manifest implements \JsonSerializable
             Checks::firstDuplicate($provided) !== null => KernelMessages::MANIFEST_DUPLICATE_PROVIDES,
             Checks::firstDuplicate($required) !== null => KernelMessages::MANIFEST_DUPLICATE_REQUIRES,
             Checks::firstDuplicate($bound) !== null => KernelMessages::MANIFEST_DUPLICATE_BINDINGS,
+            // 插件在哪个节点上加载由插件宿主决定；排在已有约束之后，以前的清单报出的错误不变
+            $this->kind === Kind::Plugin && $this->nodeRoles !== [] => KernelMessages::MANIFEST_NODE_ROLES_NOT_ALLOWED,
             default => null,
         };
 
@@ -287,7 +299,7 @@ final readonly class Manifest implements \JsonSerializable
     /**
      * 返回写出的结构，成员顺序：`$schema`（固定为 SCHEMA_URI）、id、package?、version、primitives、stability、kind、
      * role（缺省写 provider）、isolation?、provides、requires、bindings、contributes、activation（缺省写 onStartup）、
-     * permissions、entry?。带 ? 的没有值时不写。
+     * nodeRoles?（空时不写，ADR-0370）、permissions、entry?。带 ? 的没有值时不写。
      *
      * @return array<string, mixed>
      */
@@ -311,6 +323,9 @@ final readonly class Manifest implements \JsonSerializable
         $wire['bindings'] = $this->bindings;
         $wire['contributes'] = $this->contributes ?? new Contributions();
         $wire['activation'] = $this->effectiveActivation();
+        if ($this->nodeRoles !== []) {
+            $wire['nodeRoles'] = $this->nodeRoles;
+        }
         $wire['permissions'] = $this->permissions;
         if ($this->entry !== null) {
             $wire['entry'] = $this->entry;
@@ -388,6 +403,7 @@ final readonly class Manifest implements \JsonSerializable
             activation: $fields->optionalStrings('activation'),
             permissions: $fields->strings('permissions'),
             entry: $fields->optionalString('entry'),
+            nodeRoles: $fields->strings('nodeRoles'),
         );
     }
 
@@ -485,6 +501,19 @@ final readonly class Manifest implements \JsonSerializable
             if (!Checks::matches(Checks::PERMISSION_PATTERN, $permission)) {
                 $this->fail("The permission '%s' of '%s' is not valid", $permission, $this->id);
             }
+        }
+        foreach ($this->nodeRoles as $role) {
+            if (!Checks::isNodeRole($role)) {
+                $this->fail(
+                    "The node role '%s' of '%s' must match ^[a-z][a-z0-9-]*$ and have at most 64 characters",
+                    $role,
+                    $this->id,
+                );
+            }
+        }
+        $duplicate = Checks::firstDuplicate($this->nodeRoles);
+        if ($duplicate !== null) {
+            $this->fail("The node role '%s' appears more than once in 'nodeRoles' of '%s'", $duplicate, $this->id);
         }
     }
 

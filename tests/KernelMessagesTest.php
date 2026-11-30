@@ -162,6 +162,9 @@ final class KernelMessagesTest extends TestCase
             KernelMessages::MANIFEST_DUPLICATE_BINDINGS => static fn (): Error => self::manifestError(
                 self::manifest('"kind":"capability","bindings":[{"name":"db","type":"queue"},{"name":"db","type":"blob"}]'),
             ),
+            KernelMessages::MANIFEST_NODE_ROLES_NOT_ALLOWED => static fn (): Error => self::manifestError(
+                self::manifest('"kind":"plugin","isolation":"out-of-process","nodeRoles":["worker"]'),
+            ),
             KernelMessages::OPERATION_REGISTRY_FULL => static function () use ($handler): Error {
                 $full = new Registry();
                 for ($index = 0; $index < Registry::CAPACITY; $index++) {
