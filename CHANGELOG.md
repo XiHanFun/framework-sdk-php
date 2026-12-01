@@ -2,7 +2,7 @@
 
 本页记录 `xihanfun/xihan-framework` 各版本中使用者可感知的变更，每条标注 **新增 / 修复 / 优化 / 调整 / 移除** 类别；仓库自身的 CI、测试与构建脚本不列入。版本随标签发布（`FrameworkInfo::SDK_VERSION`），详细说明见文档站 [PHP SDK](https://framework.docs.xihanfun.com/sdks/php) 的「破坏性改动与迁移」。
 
-## 未发布
+## v1.0.0（2026-12-01）
 
 ### 升级须知
 
@@ -14,6 +14,7 @@
 
 ### 变更
 
+- **调整** 首个正式版，钉规范 `v1.0.0`，成熟度由 Experimental 改为 Stable（RFC-0024）
 - **新增** 清单的可选成员 `nodeRoles`（`Manifest::$nodeRoles` 与构造参数 `nodeRoles`）：读取核对至少一项、角色名文法与不重复，写出排在 `activation` 之后、空时不写；插件清单写了它由 `validate()` 与读取报 `primitives.manifest.node_roles_not_allowed`，`KernelMessages` 新增这个键（ADR-0370）
 - **修复** 上下文的幂等键不是合法的 UTF-8 时，`Host::invoke` 与 `Host::publish` 在本地以 `plugins.process.failed` 失败、不发请求，不再抛 `Expect utf-8 encoding.`（ADR-0347）
 - **修复** 插件写给宿主的自由文本错误文案（含内部错误的）不是合法的 UTF-8 时按最大子部分换成 U+FFFD 写出，不再抛 `Expect utf-8 encoding.`、整个错误写不出（ADR-0339）
