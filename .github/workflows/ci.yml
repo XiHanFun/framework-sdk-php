@@ -83,7 +83,7 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist
 
       - name: 测试
-        run: composer test
+        run: composer test -- --all
 
   protocol:
     name: 协议代码与 plugin.proto 一致

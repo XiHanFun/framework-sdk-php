@@ -49,8 +49,8 @@
     "lint": "phpcs",
     "lint:fix": "phpcbf",
     "analyse": "phpstan analyse --no-progress --memory-limit=512M",
-    "test": "phpunit",
-    "check": ["@lint", "@analyse", "@test"]
+    "test": "@php scripts/test.php",
+    "check": ["@lint", "@analyse"]
   },
   "config": {
     "sort-packages": true,

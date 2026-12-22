@@ -37,7 +37,7 @@ git submodule status
 
 ## 完成条件
 
-1. `composer check` 在 PHP 8.3 与 8.4 上通过（本机做法见 testing-release）；改了 `composer.json` 时 `composer validate` 通过。
+1. 受影响的模块逐个 `composer test <模块>` 通过（绝对禁止全量单测，见 `AGENTS.md`「分开跑，禁止全量」），之后 `composer check` 通过，PHP 8.3 与 8.4 都跑（本机做法见 testing-release）；改了 `composer.json` 时 `composer validate` 通过。
 2. 新增或改动的规则有向量回放；`VectorCoverageTest` 通过，没有未登记的向量。
 3. 新增的类型与成员有中文 PHPDoc 并注明规范出处；内部类型不进公开命名空间。
 4. 新消息键与规范的共用表一致；插件运行时的键 10 个区域文件齐全。

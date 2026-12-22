@@ -1,18 +1,18 @@
 # 本机用 Docker 跑门禁
 
-本机没有 PHP 与 Composer 时用 Docker。下面的命令在仓库根执行；PowerShell 直接用 `${PWD}`，Git Bash 里在命令前加 `MSYS_NO_PATHCONV=1`，挂载路径用 `$(pwd -W)`。
+本机没有 PHP 与 Composer 时用 Docker。容器用的是同一台机器，同样一次只跑一个模块、绝对禁止全量单测（见 `AGENTS.md`「分开跑，禁止全量」），测试通过后再跑格式与静态检查。下面的命令在仓库根执行；PowerShell 直接用 `${PWD}`，Git Bash 里在命令前加 `MSYS_NO_PATHCONV=1`，挂载路径用 `$(pwd -W)`。
 
 ## 官方镜像
 
 ```powershell
 docker run --rm -v "${PWD}:/app" -w /app composer:2 install
+docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli php scripts/test.php <模块>
 docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli vendor/bin/phpcs
 docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli vendor/bin/phpstan analyse --memory-limit=1G
-docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli vendor/bin/phpunit
 ```
 
 - 把镜像换成 `php:8.4-cli` 再跑一遍。`composer.json` 把依赖解析的平台锁在 PHP 8.3.0，同一份 `vendor/` 在 8.3 与 8.4 上都能运行。
-- 官方 PHP 镜像里没有 Go：在容器里装 Go 的 linux 版本再跑 `vendor/bin/phpunit`，或给 `docker run` 加 `-e XIHAN_CONFORMANCE_REQUIRED=0` 跳过一致性测试（跳过不算验证过）。
+- 官方 PHP 镜像里没有 Go：在容器里装 Go 的 linux 版本再跑 `php scripts/test.php Plugin`，或给 `docker run` 加 `-e XIHAN_CONFORMANCE_REQUIRED=0` 跳过一致性测试（跳过不算验证过）。
 - 官方镜像不带 pcntl：`docker-php-ext-install pcntl` 之后才能跑 SIGTERM 的用例。
 - amphp/socket 要的 openssl 与 amphp/http 间接要的 mbstring 在官方的 `php:8.3-cli` 镜像里都有。
 
@@ -30,9 +30,9 @@ docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli vendor/bin/phpunit
 ```bash
 # Git Bash，在仓库根
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -v xihan-gomod:/root/go/pkg/mod -w /app \
-  xihan-php-plugin:8.3 sh -c 'composer validate --no-interaction && composer check'
+  xihan-php-plugin:8.3 sh -c 'composer test <模块> && composer validate --no-interaction && composer check'
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -v xihan-gomod:/root/go/pkg/mod -w /app \
-  xihan-php-plugin:8.4-pcntl sh -c 'composer validate --no-interaction && composer check'
+  xihan-php-plugin:8.4-pcntl sh -c 'composer test <模块> && composer validate --no-interaction && composer check'
 ```
 
 打印 PHP 版本与是否有 pcntl，确认跑在预期的环境里：

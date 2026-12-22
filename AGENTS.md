@@ -60,6 +60,7 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 ├─ examples/echo/                        # 示例插件，黑盒运行器的被测对象
 └─ scripts/
    ├─ generate-plugin-protocol.php       # 从 spec/plugin/plugin.proto 生成协议代码
+   ├─ test.php                           # 测试运行器（composer test）：本机一次只跑一个模块
    └─ release-check.sh                   # 发版核对：打标签之前与 release.yml 的 guard 都跑它
 ```
 
@@ -71,10 +72,10 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 | --- | --- |
 | 初始化规范 | `git submodule update --init spec` |
 | 安装依赖 | `composer install` |
-| 全部门禁 | `composer check`（依次是 `composer lint`、`composer analyse`、`composer test`） |
+| 测试（一次一个模块，没有全量入口） | `composer test <模块>`，如 `composer test Primitives`、`composer test VectorCoverageTest`（`composer test -- --list` 列出名字，`composer test -- <模块> --filter=<名>` 只跑几个用例） |
+| 全部门禁（受影响的测试通过后再跑；全部测试只由 CI 跑） | `composer check`（依次是 `composer lint`、`composer analyse`） |
 | 格式检查 / 自动修正 | `composer lint` / `composer lint:fix` |
 | 静态检查 | `composer analyse` |
-| 测试 | `composer test`；只跑一部分用 `vendor/bin/phpunit --filter <名>` |
 | 校验 `composer.json` | `composer validate --strict`（CI 的 `static` 作业也跑） |
 | 生成协议代码 | `php scripts/generate-plugin-protocol.php [protoc 的路径]` |
 | 黑盒运行器 | 在 `spec/conformance` 下 `go run ./cmd/xihan-conformance plugin --dir <插件目录> --json` |
@@ -91,7 +92,7 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 - 公开契约的变化顺序：framework-spec 的 RFC → XiHan.Framework 的 ADR（`plans/adr`）→ 各 SDK。SDK 仓库里不先行改公开契约。
 - 升规范指针：
   1. 只指向规范已推送的提交（RFC-0024「实现钉规范」第 1 条）：`git -C spec fetch`，`git -C spec checkout <提交>`。
-  2. 跑 `composer check`；向量或运行器有新用例时补实现与回放，`VectorCoverageTest` 报新向量时补回放或列缺口；`plugin.proto` 变了就重新生成协议代码。
+  2. 跑 `composer test VectorCoverageTest` 与 `composer test Plugin`，通过后跑 `composer check`；向量或运行器有新用例时补实现与回放，`VectorCoverageTest` 报新向量时补回放或列缺口；`plugin.proto` 变了就重新生成协议代码。
   3. 同步文档页（「与宿主共用的行为」「语言映射」「一致性」「破坏性改动与迁移」）。
   4. 指针与对齐的实现放进同一提交，说明写实现的结果并注 ADR；只升指针的提交写 `build(spec): 规范指针升到 <短哈希>（ADR-NNNN）`。
 
@@ -113,6 +114,18 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 - 测试：类名 `<对象>Test`，方法 `test<行为>`，断言消息与夹具文本用英文；测试辅助类型同样写中文 PHPDoc。
 
 ## 测试
+
+### 分开跑，禁止全量
+
+本机跑测试必须分开，一次只跑一个模块，跑完一个再跑下一个；绝对禁止全量单测，它会占满开发机。
+
+- 用 `composer test <模块>`（`tests/` 下的目录名，或直接放在 `tests/` 下的测试类名）。不写名字或写几个名字，脚本直接拒绝；不改 `scripts/test.php`，不手工设 `GITHUB_ACTIONS` 或直接 `vendor/bin/phpunit` 不带路径去绕开它。在 Docker 里也一样。
+- 不用别的写法凑出全量：不写循环把所有模块依次跑完，不同时开几个测试命令。
+- 只跑改动影响到的：先跑被改的模块，动了 `Primitives` 或公开面再逐个跑依赖它的模块；动了向量、规范指针跑 `VectorCoverageTest`，动了 README 跑 `ReadmeTest`。没跑的如实写明。
+- 先测试，后门禁：等受影响的测试跑完、结果出来并通过，再跑 `composer check`（格式检查与静态检查）；测试运行时不同时跑它们，测试红了先修。
+- 中途停掉测试后，确认它起的子进程也退出了。全部测试都过一遍只由 CI 做。
+
+### 写法
 
 - 改哪个命名空间，就在 `tests/<模块>/` 补或改测试；优先验证公开可观察行为、错误码与消息键、线上编码、取消、截止时间与边界。
 - 规范的向量由测试直接读取回放；新回放写进 `VectorCoverageTest::REPLAYED`，注明读取它的测试。
@@ -149,11 +162,12 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 - 提交信息只写一行标题，不写正文。说明一句话讲这次改动的结果，不超过 40 个字（汉字、字母、数字、标点各算一个，末尾的 `（ADR-NNNN）` 不计）；不再用「：」「；」往下展开，不罗列文件、成员、取值与改前改后，不写测试数量与门禁结果，这些细节写进 文档页、ADR 或 PR 描述。细则见 `commit-msg` 技能。
 - 保留用户已有和无关改动，只暂存自己的文件；不要 reset、checkout 或清理它们。
 - 一项能力或独立修复一个提交；实现、测试与规范指针属于同一闭环时放在同一提交，文档页在 XiHan.Framework 里另行提交。
-- 提交前检查 `git diff --check` 与相关门禁（至少 `composer check`）。
+- 提交前检查 `git diff --check` 与受影响的测试（`composer test <模块>`，逐个跑，不跑全量），通过后再跑相关门禁（至少 `composer check`）。
 - 不推送、不打标签、不发布，除非用户明确要求。
 
 ## 禁止事项
 
+- 不在本机跑全量单测，也不绕开测试入口的限制。
 - 不在 SDK 仓库先行改公开契约；规范没写到的行为不自行发明。
 - 不给核心五块加第三方运行时依赖；插件运行时的依赖只进 `suggest` 与 `require-dev`。
 - 不手改 `src/Plugin/Protocol/V1` 等生成物，改协议后用脚本重新生成。

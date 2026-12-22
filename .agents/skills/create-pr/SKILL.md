@@ -19,7 +19,7 @@ description: 为 PHP SDK 准备、审查或创建 Pull Request 时使用，适�
 - **关联 Issue**：`Closes #<编号>`，没有写「无」。
 - **变更说明**：使用者可感知的结果，带规范出处（RFC、ADR、升到的规范指针）。
 - **影响范围**：涉及的命名空间（`Primitives`、`Plugin` 等）、是否有配套的文档页提交。
-- **自测**：只列实际跑过的：`composer check`（哪个 PHP 版本、有没有 pcntl 与 Go）、`composer validate`、协议代码核对；Windows 只有 CI，写明。
+- **自测**：只列实际跑过的，不为 PR 跑全量：哪些 `composer test <模块>`、`composer check`（哪个 PHP 版本、有没有 pcntl 与 Go）、`composer validate`、协议代码核对；Windows 只有 CI，写明。
 - **破坏性变更**：公开 API、错误码、消息键、线上编码与插件行为的变化及迁移方式；没有写「无」。
 
 标题用 Conventional Commit 形态，scope 照 commit-msg 技能。
