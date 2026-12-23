@@ -115,6 +115,7 @@ final class Runtime
         }
         $this->host = new Host($endpoint, $session, $manifest->id, $manifest->permissions, $tenants);
         $this->lifecycle = new Lifecycle();
+        $this->stopped = new DeferredFuture();
         $this->service = new PluginService(
             $options,
             $manifest,
@@ -125,11 +126,8 @@ final class Runtime
             $tenants,
             $this->host,
             new SystemClock(),
-            function (float $grace): void {
-                $this->shutdown($grace);
-            },
+            $this->shutdown(...),
         );
-        $this->stopped = new DeferredFuture();
         $primitives = $environment[self::ENV_PRIMITIVES] ?? '';
         if ($primitives !== '' && $primitives !== (string) $manifest->primitives) {
             $logger->warning('The host primitives version differs from the manifest; the handshake will fail.', [
