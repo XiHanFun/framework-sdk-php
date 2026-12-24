@@ -2,7 +2,7 @@
 
 <h1>XiHan Framework SDK for PHP</h1>
 
-<h3>The same primitives, manifests and pipeline as the .NET host, verified by shared conformance vectors</h3>
+<h3>Write out-of-process plugins in PHP and plug them into a .NET host</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-sdk-php/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-sdk-php/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -22,7 +22,7 @@
 
 </div>
 
-The PHP implementation of [XiHan Spec](https://github.com/XiHanFun/framework-spec): the primitives layer, manifests, the invocation context, the pipeline, operation contracts and the out-of-process plugin runtime. Semantics, error codes, message keys and wire encoding follow the spec and match the .NET reference implementation ([XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)), with an API that follows PHP conventions; the spec lives in `spec/` as a submodule, and conformance is verified by the vectors in the spec repository.
+The PHP SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime, whose dependencies are optional. Semantics, error codes, message keys and wire encoding follow the spec and match the .NET reference implementation ([XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)), with an API that follows PHP conventions. It shares the .NET implementation's conformance vectors; the spec lives in `spec/` as a submodule, and conformance is verified by the vectors in the spec repository.
 
 ## Modules
 

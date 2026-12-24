@@ -1,6 +1,6 @@
 {
   "name": "xihanfun/xihan-framework",
-  "description": "XiHan Framework SDK for PHP: primitives, manifest, invocation context, pipeline, operations and the out-of-process plugin runtime.",
+  "description": "The PHP SDK for XiHan Framework: write out-of-process plugins in PHP and plug them into a .NET host. Includes primitives, manifests, invocation context, the 11-stage pipeline, operation contracts and the plugin runtime, whose dependencies are optional. Shares the .NET implementation's conformance vectors.",
   "type": "library",
   "license": "MIT",
   "keywords": ["xihan", "framework", "plugin", "pipeline", "manifest"],

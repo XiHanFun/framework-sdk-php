@@ -2,7 +2,7 @@
 
 <h1>XiHan Framework SDK for PHP</h1>
 
-<h3>与 .NET 宿主相同的原语、清单与管道，由同一套一致性向量验证</h3>
+<h3>用 PHP 开发进程外插件，接入 .NET 宿主运行</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-sdk-php/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-sdk-php/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -22,7 +22,7 @@
 
 </div>
 
-[XiHan Spec](https://github.com/XiHanFun/framework-spec) 的 PHP 实现：原语层、清单、调用上下文、管道、操作契约与进程外插件运行时。语义、错误码、消息键与线上编码按规范，与 .NET 参考实现（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）一致，API 按 PHP 习惯；规范以 submodule 放在 `spec/`，一致性由规范仓库的向量验证。
+XiHan 框架的 PHP SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，插件运行时的依赖按需安装。语义、错误码、消息键与线上编码按规范，与 .NET 参考实现（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）一致，API 按 PHP 习惯。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，由规范仓库的向量验证。
 
 ## 模块
 
