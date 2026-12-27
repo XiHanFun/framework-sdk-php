@@ -7,40 +7,41 @@ namespace XiHan\Framework\Tests\Plugin;
 use PHPUnit\Framework\TestCase;
 
 /**
- * 用规范仓库的黑盒运行器（spec/conformance 的 xihan-conformance，版本随子模块锁定）对示例插件 echo 跑全部用例
- * （invocation.md §7）：把 echo 放进临时目录，按当前平台生成启动脚本，断言 14 个用例都通过、没有跳过。
+ * 用 `xihan plugin verify` 对示例插件 echo 跑全部用例（invocation.md §7）：把 echo 放进临时目录，按当前平台生成启动脚本，
+ * 断言每个用例都通过、没有跳过。
  *
- * 运行器是 Go 程序，以 `go run` 从子模块运行；没有 Go 时失败，只有设了环境变量 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过。
+ * 命令是 NuGet 上的 .NET 工具，版本钉在 `.config/dotnet-tools.json`，先执行一次 `dotnet tool restore`；
+ * 没有 .NET 时失败，只有设了环境变量 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过。
  * 宿主只继承 handshake.md §1 列出的环境变量，所以启动脚本写死 PHP 与入口脚本的绝对路径。
  */
 final class ConformanceTest extends TestCase
 {
-    /** 运行器的全部用例，按执行顺序 */
+    /** 黑盒核对的全部用例，按执行顺序 */
     private const array CASES = [
         'handshake', 'refusal', 'session', 'lifecycle', 'order', 'unknown-operation', 'declared-operations',
         'unavailable', 'event', 'event-envelope', 'unsubscribed', 'stream', 'configuration', 'stop-early', 'stdin',
     ];
 
-    public function testEchoPassesTheBlackBoxRunner(): void
+    public function testEchoPassesEveryBlackBoxCase(): void
     {
-        $go = self::findGo();
-        if ($go === null) {
-            // 缺 Go 默认失败，门禁不因环境里没有运行器而静默变绿；只有显式设为 0 才跳过
+        $dotnet = self::findDotnet();
+        if ($dotnet === null) {
+            // 缺 .NET 默认失败，门禁不因环境里没有它而静默变绿；只有显式设为 0 才跳过
             if (getenv('XIHAN_CONFORMANCE_REQUIRED') === '0') {
                 self::markTestSkipped(
-                    'Go is not on PATH and XIHAN_CONFORMANCE_REQUIRED=0; the black-box runner (spec/conformance) needs it.',
+                    'dotnet is not on PATH and XIHAN_CONFORMANCE_REQUIRED=0; `xihan plugin verify` is a .NET tool.',
                 );
             }
             self::fail(
-                'Go is not on PATH; the black-box runner (spec/conformance) needs it. '
-                . 'Install Go, or set XIHAN_CONFORMANCE_REQUIRED=0 to skip this test.',
+                'dotnet is not on PATH; `xihan plugin verify` is a .NET tool. '
+                . 'Install the .NET SDK and run `dotnet tool restore`, or set XIHAN_CONFORMANCE_REQUIRED=0 to skip this test.',
             );
         }
         $root = dirname(__DIR__, 2);
         $directory = self::pluginDirectory($root);
         try {
             [$exitCode, $output, $errors] = self::execute([
-                $go, 'run', './cmd/xihan-conformance', 'plugin',
+                $dotnet, 'tool', 'run', 'xihan', 'plugin', 'verify',
                 '--dir', $directory,
                 '--json',
                 '--quiet',
@@ -49,12 +50,12 @@ final class ConformanceTest extends TestCase
                 '--exclude', 'echoes.crash',
                 // event-envelope 经回显信封的操作核对 data_schema 原样交给作者（invocation.md §7，ADR-0327）
                 '--envelopes', 'events.list',
-            ], $root . '/spec/conformance');
+            ], $root);
         } finally {
             self::remove($directory);
         }
         $results = json_decode($output, true);
-        self::assertIsArray($results, sprintf("The runner printed no JSON (exit %d):\n%s\n%s", $exitCode, $output, $errors));
+        self::assertIsArray($results, sprintf("The command printed no JSON (exit %d):\n%s\n%s", $exitCode, $output, $errors));
         $cases = [];
         foreach ($results as $result) {
             self::assertIsArray($result);
@@ -69,11 +70,11 @@ final class ConformanceTest extends TestCase
     }
 
     /**
-     * 在 PATH 里找 go；找不到为 null。
+     * 在 PATH 里找 dotnet；找不到为 null。
      */
-    private static function findGo(): ?string
+    private static function findDotnet(): ?string
     {
-        $names = PHP_OS_FAMILY === 'Windows' ? ['go.exe'] : ['go'];
+        $names = PHP_OS_FAMILY === 'Windows' ? ['dotnet.exe'] : ['dotnet'];
         foreach (explode(PATH_SEPARATOR, (string) getenv('PATH')) as $directory) {
             foreach ($names as $name) {
                 $path = rtrim($directory, '/\\') . DIRECTORY_SEPARATOR . $name;
@@ -125,7 +126,9 @@ final class ConformanceTest extends TestCase
         if ($errors === false) {
             self::fail('Cannot create a temporary file.');
         }
-        $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => $errors], $pipes, $directory);
+        // 第一次运行 dotnet 会在 stdout 上打欢迎语，混进 JSON
+        $environment = getenv() + ['DOTNET_NOLOGO' => '1'];
+        $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => $errors], $pipes, $directory, $environment);
         if (!is_resource($process)) {
             self::fail('Cannot start ' . $command[0] . '.');
         }

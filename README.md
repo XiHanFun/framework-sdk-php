@@ -105,11 +105,11 @@ The documentation site is in Chinese.
 | [PHP SDK](https://framework.docs.xihanfun.com/sdks/php) | Modules, examples, writing a plugin, behavior shared with the host, language mapping, design, conformance, breaking changes and migration |
 | [Out-of-process plugins](https://framework.docs.xihanfun.com/plugins/out-of-process) | The plugin protocol and the host side: discovery, startup, lifecycle and callbacks |
 | [Spec and languages](https://framework.docs.xihanfun.com/appendix/spec) | How the spec is organized, conformance profiles and the SDKs of each language |
-| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFCs, vocabulary, protocol mappings, conformance vectors and the black-box runner |
+| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFCs, vocabulary, protocol mappings and conformance vectors |
 
 ## Status
 
-Stable (releases are pinned to a formal spec tag): primitives, manifests, the invocation context, the pipeline, operations and the out-of-process plugin runtime are usable. Per RFC-0024 it claims the `core` and `plugin` conformance profiles with no gaps, and the pinned spec version is the commit of the `spec/` submodule: the tests replay the spec's conformance vectors directly, and the example plugin [`examples/echo`](./examples/echo) passes every case of the spec's black-box runner (`xihan-conformance plugin` in `spec/conformance`). Details are on the [PHP SDK page](https://framework.docs.xihanfun.com/sdks/php).
+Stable (releases are pinned to a formal spec tag): primitives, manifests, the invocation context, the pipeline, operations and the out-of-process plugin runtime are usable. Per RFC-0024 it claims the `core` and `plugin` conformance profiles with no gaps, and the pinned spec version is the commit of the `spec/` submodule: the tests replay the spec's conformance vectors directly, and the example plugin [`examples/echo`](./examples/echo) passes every case of the black-box check `xihan plugin verify`. Details are on the [PHP SDK page](https://framework.docs.xihanfun.com/sdks/php).
 
 ## Ecosystem
 

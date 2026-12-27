@@ -103,11 +103,11 @@ $response = $invoker->invoke($context, new Request('orders.create', '{"quantity"
 | [PHP SDK](https://framework.docs.xihanfun.com/sdks/php) | 模块、示例、写一个插件、与宿主共用的行为、语言映射、设计取舍、一致性、破坏性改动与迁移 |
 | [进程外插件](https://framework.docs.xihanfun.com/plugins/out-of-process) | 插件协议与宿主一侧：发现、启动、生命周期与回调 |
 | [规范与多语言](https://framework.docs.xihanfun.com/appendix/spec) | 规范怎样组织、一致性档与各语言 SDK |
-| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFC、术语表、协议映射、一致性向量与黑盒运行器 |
+| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFC、术语表、协议映射与一致性向量 |
 
 ## 状态
 
-Stable（发布版钉在规范正式版标签上）：原语、清单、调用上下文、管道、操作与进程外插件运行时可用。按 RFC-0024 认领 `core` 与 `plugin` 两个一致性档，没有缺口，钉的规范版本是 `spec/` 子模块的提交：测试直接回放规范的一致性向量，示例插件 [`examples/echo`](./examples/echo) 通过规范黑盒运行器（`spec/conformance` 里的 `xihan-conformance plugin`）的全部用例。细节见 [PHP SDK 文档页](https://framework.docs.xihanfun.com/sdks/php)。
+Stable（发布版钉在规范正式版标签上）：原语、清单、调用上下文、管道、操作与进程外插件运行时可用。按 RFC-0024 认领 `core` 与 `plugin` 两个一致性档，没有缺口，钉的规范版本是 `spec/` 子模块的提交：测试直接回放规范的一致性向量，示例插件 [`examples/echo`](./examples/echo) 通过黑盒核对 `xihan plugin verify` 的全部用例。细节见 [PHP SDK 文档页](https://framework.docs.xihanfun.com/sdks/php)。
 
 ## 生态
 

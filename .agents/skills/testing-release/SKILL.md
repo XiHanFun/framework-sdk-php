@@ -1,6 +1,6 @@
 ---
 name: xihan-sdk-php-testing-release
-description: 运行或排查 PHP SDK 的门禁（格式、静态检查、测试、协议代码核对）、向量覆盖测试与 composer validate 时使用，适用于本机没有 PHP 时用 Docker 在 8.3 / 8.4、带或不带 pcntl 与 Go 的环境里验证；不负责实现功能，发版步骤见 version-release。
+description: 运行或排查 PHP SDK 的门禁（格式、静态检查、测试、协议代码核对）、向量覆盖测试与 composer validate 时使用，适用于本机没有 PHP 时用 Docker 在 8.3 / 8.4、带或不带 pcntl 与 .NET 的环境里验证；不负责实现功能，发版步骤见 version-release。
 ---
 
 # PHP SDK 测试与发布验证
@@ -11,7 +11,7 @@ description: 运行或排查 PHP SDK 的门禁（格式、静态检查、测试�
 
 | 作业 | 内容 |
 | --- | --- |
-| `test` | ubuntu-latest 与 windows-latest × PHP 8.3 与 8.4：检出含 submodule，装 Go（`go-version-file: spec/conformance/go.mod`），`composer install --no-interaction --no-progress --prefer-dist`，`composer lint`，`composer analyse`，`composer test -- --all`（全部测试只在 CI 跑） |
+| `test` | ubuntu-latest 与 windows-latest × PHP 8.3 与 8.4：检出含 submodule，装 .NET SDK 并 `dotnet tool restore`，`composer install --no-interaction --no-progress --prefer-dist`，`composer lint`，`composer analyse`，`composer test -- --all`（全部测试只在 CI 跑） |
 | `protocol` | 装与脚本同版本的 protoc（`PROTOC_VERSION`），`php scripts/generate-plugin-protocol.php`，`git add --intent-to-add src/Plugin/Protocol` 后 `git diff --exit-code -- src/Plugin/Protocol`：生成物有改动或多出文件都算不一致 |
 
 本机先跑受影响的测试，结果出来并通过后再跑后面的门禁：
@@ -36,7 +36,7 @@ Composer 包没有构建步骤，发布物是 Git 归档：`.gitattributes` 的 
 
 ## 需要外部条件的测试
 
-- `tests/Plugin/ConformanceTest.php`：以 `go run` 从子模块运行黑盒运行器，需要 Go（不低于 `spec/conformance/go.mod`）；`PATH` 里没有 `go` 时失败，只有设 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过，跳过不算验证过。
+- `tests/Plugin/ConformanceTest.php`：用 `xihan plugin verify` 核对示例插件 echo，需要 .NET SDK 并先 `dotnet tool restore`；`PATH` 里没有 `dotnet` 时失败，只有设 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过，跳过不算验证过。
 - `tests/Plugin/ProcessTest.php`：以子进程运行 `examples/echo`；SIGTERM 的用例要 pcntl，没有时跳过。
 - Windows 上的 PHP 只有 CI 验证；本机 Docker 只覆盖 Linux。
 
@@ -45,4 +45,4 @@ Composer 包没有构建步骤，发布物是 Git 归档：`.gitattributes` 的 
 - 只跑受影响的模块，跑完一个再跑下一个，通过后再跑全部门禁；绝对禁止全量单测（见 `AGENTS.md`「分开跑，禁止全量」）。
 - 不降 PHPStan 级别、不加 baseline 或忽略、不扩大 phpcs 的排除、不放宽 `phpunit.xml.dist` 的 `failOn*`。
 - 不提交 `composer.lock` 与 `vendor/`；不手改 `src/Plugin/Protocol/V1`。
-- 报告验证结果时写明跑在哪个 PHP 版本、有没有 pcntl 与 Go；没跑到的（如 Windows）明说。
+- 报告验证结果时写明跑在哪个 PHP 版本、有没有 pcntl 与 .NET；没跑到的（如 Windows）明说。

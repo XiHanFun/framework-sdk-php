@@ -19,7 +19,7 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 | PHP_CodeSniffer | PSR-12（`phpcs.xml.dist`） | 格式检查 |
 | PHPStan | `level: max`（`phpstan.neon.dist`） | 静态检查 |
 | PHPUnit | 版本以 `composer.json` 为准；`phpunit.xml.dist` 把警告、通知、弃用与有风险的测试都算失败 | 测试 |
-| Go | 不低于 `spec/conformance/go.mod` 的 `go` 行 | 以 `go run` 运行规范的黑盒运行器 |
+| .NET SDK | 10.0 以上 | 运行黑盒核对的命令 `xihan plugin verify`（NuGet 上的 .NET 工具 `XiHan.Framework.Cli`，版本钉在 `.config/dotnet-tools.json`） |
 | pcntl | 可选，只在 Unix 上有 | SIGTERM 收尾；没有时 SIGTERM 的用例跳过 |
 
 ## 开始前必须做
@@ -45,7 +45,8 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 ├─ phpcs.xml.dist                        # PSR-12，范围 src、tests、examples、scripts，不查生成的协议类
 ├─ phpstan.neon.dist                     # level max，范围同上
 ├─ phpunit.xml.dist                      # 严格模式：警告、通知、弃用都算失败
-├─ spec/                                 # 规范（XiHanFun/framework-spec 的 submodule）：RFC、术语表、清单 Schema、插件协议、一致性向量与黑盒运行器
+├─ spec/                                 # 规范（XiHanFun/framework-spec 的 submodule）：RFC、术语表、清单 Schema、插件协议与一致性向量
+├─ .config/dotnet-tools.json             # 黑盒核对用的 .NET 工具与版本
 ├─ src/                                  # PSR-4：XiHan\Framework\ → src/
 │  ├─ Primitives/                        # 原语层；Internal/ 是共用的 JSON、空白字符与线上编码工具
 │  ├─ Manifest/                          # xihan.manifest.json 的模型、读取、写出与校验
@@ -57,7 +58,7 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 │     ├─ Localization/                   # 运行时消息的 10 种区域模板
 │     └─ Protocol/V1/                    # protoc 生成并提交，不手改
 ├─ tests/                                # PHPUnit，目录与 src 对应；Vectors.php 读规范向量，VectorCoverageTest.php 按档核对
-├─ examples/echo/                        # 示例插件，黑盒运行器的被测对象
+├─ examples/echo/                        # 示例插件，黑盒核对的被测对象
 └─ scripts/
    ├─ generate-plugin-protocol.php       # 从 spec/plugin/plugin.proto 生成协议代码
    ├─ test.php                           # 测试运行器（composer test）：本机一次只跑一个模块
@@ -78,7 +79,7 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 | 静态检查 | `composer analyse` |
 | 校验 `composer.json` | `composer validate --strict`（CI 的 `static` 作业也跑） |
 | 生成协议代码 | `php scripts/generate-plugin-protocol.php [protoc 的路径]` |
-| 黑盒运行器 | 在 `spec/conformance` 下 `go run ./cmd/xihan-conformance plugin --dir <插件目录> --json` |
+| 黑盒核对 | 先 `dotnet tool restore`，再 `dotnet tool run xihan plugin verify --dir <插件目录> --json`；选项见 [xihan 命令](https://framework.docs.xihanfun.com/packages/cli) |
 | 发版核对 | `bash scripts/release-check.sh vX.Y.Z main`（打标签之前跑，联网取 `origin/main` 与规范的远端标签） |
 
 本机没有 PHP 与 Composer 时用 Docker，镜像与命令见 `testing-release` 技能；PHP 在 Windows 上只有 CI 验证。
@@ -87,12 +88,12 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 
 - 规范是事实源：`spec/` 是 XiHanFun/framework-spec 的 submodule，钉在某个提交上（`git submodule status` 看），本 SDK 的行为以它为准。
 - .NET 实现（XiHan.Framework）是参考实现：行为、报错时机、错误码、消息键与配置期异常的英文消息与它一致。规范交给各语言写明的地方（ADR-0236），PHP 的做法写在文档页的「语言映射」。
-- 向量回放：测试经 `tests/Vectors.php` 直接读 `spec/conformance/vectors/`，不复制向量文件。`tests/VectorCoverageTest.php` 按 `spec/conformance/profiles.json` 核对认领的档（`core`、`plugin`，RFC-0024）：每个要求的向量要么被回放（`REPLAYED`，注明读取它的测试），要么列为缺口（`GAPS`，写明理由）。插件一侧另由黑盒运行器验证（`tests/Plugin/ConformanceTest.php`）。
+- 向量回放：测试经 `tests/Vectors.php` 直接读 `spec/conformance/vectors/`，不复制向量文件。`tests/VectorCoverageTest.php` 按 `spec/conformance/profiles.json` 核对认领的档（`core`、`plugin`，RFC-0024）：每个要求的向量要么被回放（`REPLAYED`，注明读取它的测试），要么列为缺口（`GAPS`，写明理由）。插件一侧另由黑盒核对验证（`tests/Plugin/ConformanceTest.php`）。
 - 规范没写到的行为不自行发明：停下来报告本 SDK 与 .NET 的差异，提出规范文字，在 framework-spec 提交，再改实现。
 - 公开契约的变化顺序：framework-spec 的 RFC → XiHan.Framework 的 ADR（`plans/adr`）→ 各 SDK。SDK 仓库里不先行改公开契约。
 - 升规范指针：
   1. 只指向规范已推送的提交（RFC-0024「实现钉规范」第 1 条）：`git -C spec fetch`，`git -C spec checkout <提交>`。
-  2. 跑 `composer test VectorCoverageTest` 与 `composer test Plugin`，通过后跑 `composer check`；向量或运行器有新用例时补实现与回放，`VectorCoverageTest` 报新向量时补回放或列缺口；`plugin.proto` 变了就重新生成协议代码。
+  2. 跑 `composer test VectorCoverageTest` 与 `composer test Plugin`，通过后跑 `composer check`；向量有新用例时补实现与回放，`VectorCoverageTest` 报新向量时补回放或列缺口；`plugin.proto` 变了就重新生成协议代码。
   3. 同步文档页（「与宿主共用的行为」「语言映射」「一致性」「破坏性改动与迁移」）。
   4. 指针与对齐的实现放进同一提交，说明写实现的结果并注 ADR；只升指针的提交写 `build(spec): 规范指针升到 <短哈希>（ADR-NNNN）`。
 
@@ -129,7 +130,7 @@ framework-sdk-php 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec) �
 
 - 改哪个命名空间，就在 `tests/<模块>/` 补或改测试；优先验证公开可观察行为、错误码与消息键、线上编码、取消、截止时间与边界。
 - 规范的向量由测试直接读取回放；新回放写进 `VectorCoverageTest::REPLAYED`，注明读取它的测试。
-- 插件运行时用规范的黑盒运行器跑全部用例（`tests/Plugin/ConformanceTest.php`），在 Windows 与 Linux 上都要通过：本机 Docker 只覆盖 Linux，Windows 以 CI 为准。缺 Go 时这个测试失败，只有设 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过，跳过不算验证过。
+- 插件运行时用 `xihan plugin verify` 跑黑盒核对的全部用例（`tests/Plugin/ConformanceTest.php`），在 Windows 与 Linux 上都要通过：本机 Docker 只覆盖 Linux，Windows 以 CI 为准。缺 .NET 时这个测试失败，只有设 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过，跳过不算验证过。
 - 修缺陷先写能复现问题的测试，再改实现。
 - 不删测试、不放宽 `phpunit.xml.dist` 的严格设置、不降 PHPStan 级别、不扩大 phpcs 的排除来通过门禁。
 

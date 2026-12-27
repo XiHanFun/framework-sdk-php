@@ -21,7 +21,7 @@ scope 用本仓库的模块名：
 | `pipeline` | `src/Pipeline` |
 | `operation` | `src/Operation` |
 | `plugin` | `src/Plugin`、`examples/echo`、`scripts/generate-plugin-protocol.php` |
-| `conformance` | 向量回放与覆盖测试、黑盒运行器测试 |
+| `conformance` | 向量回放与覆盖测试、黑盒核对测试 |
 | `spec` | 只升 `spec/` 子模块指针 |
 | `docs` | README、AGENTS.md 与仓库技能 |
 | `build` / `ci` | `composer.json`、工具配置 / `.github/workflows` |

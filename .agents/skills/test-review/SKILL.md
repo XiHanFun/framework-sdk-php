@@ -1,6 +1,6 @@
 ---
 name: xihan-sdk-php-test-review
-description: 静态审查 PHP SDK 的测试是否有效、重复、锁定实现细节或需要改写时使用，适用于 PHPUnit 单元测试、向量回放与黑盒运行器测试；默认只审查，不新增测试、不改生产代码或门禁设置。
+description: 静态审查 PHP SDK 的测试是否有效、重复、锁定实现细节或需要改写时使用，适用于 PHPUnit 单元测试、向量回放与黑盒核对测试；默认只审查，不新增测试、不改生产代码或门禁设置。
 ---
 
 # PHP SDK 测试审查

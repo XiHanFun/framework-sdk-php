@@ -9,6 +9,7 @@
 /tests export-ignore
 /examples export-ignore
 /scripts export-ignore
+/.config export-ignore
 /.github export-ignore
 /.agents export-ignore
 /.claude export-ignore
