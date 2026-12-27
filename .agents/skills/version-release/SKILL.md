@@ -21,7 +21,7 @@ description: 为 PHP SDK 准备版本、更新 FrameworkInfo::SDK_VERSION、核�
 ## 与规范标签的关系（RFC-0024）
 
 - 发预发布或正式版时 `spec/` 必须正好在某个规范标签上：`git -C spec describe --tags --exact-match HEAD` 要有输出。预发布可钉规范的 `vX.Y.Z-rc.N`，正式版只钉不带预发布后缀的规范标签。
-- 规范没有合适的标签时停下报告。规范标签打在 framework-spec 的 `main` 上，同一提交另打 `conformance/vX.Y.Z`；打规范标签同样要用户明确要求。
+- 规范没有合适的标签时停下报告。规范标签打在 framework-spec 的 `main` 上，每版只有一个 `vX.Y.Z`；打规范标签同样要用户明确要求。
 - 发版前 README 与文档页的「状态」「一致性」写明认领的档与缺口，钉的规范版本指向 `spec/` 子模块。
 
 ## 准备版本
