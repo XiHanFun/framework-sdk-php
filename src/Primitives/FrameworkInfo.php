@@ -19,7 +19,7 @@ final class FrameworkInfo
     public const string SDK_NAME = 'framework-sdk-php';
 
     /** 本 SDK 的版本；随发布标签一起更新。 */
-    public const string SDK_VERSION = '1.0.0';
+    public const string SDK_VERSION = '1.0.1';
 
     /** 握手时上报的实现语言（plugin.proto 的 SdkInfo.language）。 */
     public const string SDK_LANGUAGE = 'php';
